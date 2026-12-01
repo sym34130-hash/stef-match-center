@@ -1549,6 +1549,16 @@ function MatchSheet({ snapshot, session, causerieRevision, activeLeague, liveSco
   // One source of truth: only configured scoring KPIs occupy the scoreboard.
   // Keep all available values even when another selected KPI is missing.
   const scoreCards=liveScore?.preview.indicators??[];
+  const scoreExplanations: Record<string, string> = {
+    passRate: `Objectif zonage : ${snapshot.performanceCriteria?.zonageMinutes ?? leagueConfig.zonageMinutes} min ou moins`,
+    loadingPercent: `Voyages chargés en ${formatReadableDuration(snapshot.performanceCriteria?.loadingSeconds ?? leagueConfig.loadingSeconds)} ou moins par position`,
+    unloadingPercent: `Voyages réceptionnés en ${formatReadableDuration(snapshot.performanceCriteria?.unloadingSeconds ?? leagueConfig.unloadingSeconds)} ou moins par position`,
+    possessionPercent: "Positions zonées",
+    arrivalPunctuality: "Ponctualité arrivage · PDF 106J",
+    departurePunctuality: "Ponctualité départ · PDF 106J",
+    destinationPunctuality: "Ponctualité destination · PDF 106J",
+    temperatureReturn: "Température retour ramasse · PDF 106J",
+  };
   const scoreToCarouselId:Record<string,string>={
     arrivalPunctuality:"arrival",
     departurePunctuality:"departure",
@@ -2201,6 +2211,7 @@ function MatchSheet({ snapshot, session, causerieRevision, activeLeague, liveSco
                         ?"Objectif > "+formatPercent(rule.targetPercent)+" · Valeur indisponible"
                         :"Objectif > "+formatPercent(rule.targetPercent)+" · +"+rule.awardedGoals+" but(s)"}
                     </small>}
+                    {scoreExplanations[rule.id] && <small className="match-score-kpi-explanation">{scoreExplanations[rule.id]}</small>}
                   </div>
                 );
               })}

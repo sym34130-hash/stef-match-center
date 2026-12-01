@@ -21975,3 +21975,66 @@ body.match-celebration-active .main-area {
   color: #ffdaad;
   overflow-wrap: anywhere;
 }
+
+
+/* P1: keep the score independent of the expanded disciplinary list.
+   Preserve the historical KPI definitions without changing the score rules. */
+.match-scoreboard .match-score-bubble > .match-score-kpi-explanation {
+  max-width: 100%;
+  color: #d9e9ff;
+  text-align: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 901px) and (max-height: 950px) {
+  .match-page.is-celebration-mode .match-ceremony.is-active .match-result-visual {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+    min-height: 0;
+    gap: 5px;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .match-result-visual:has(> .form-error) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .football-score-panel {
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    min-height: min-content;
+    gap: 3px;
+    padding: 5px 8px;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .football-score-side {
+    gap: 1px;
+    padding: 3px 4px;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .football-score-side > strong {
+    font-size: clamp(26px, 2.6vw, 38px);
+    line-height: 1;
+    animation: none;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .football-score-side > small {
+    display: none; /* Already explained in the score and KPI labels. */
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .yellow-cards-panel {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-self: stretch;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .yellow-cards-panel ul {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .match-score-bubble {
+    gap: 2px !important;
+    padding-block: 4px;
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .match-score-bubble > strong {
+    font-size: clamp(23px, 2.2vw, 33px);
+  }
+  .match-page.is-celebration-mode .match-ceremony.is-active .match-score-bubble > .match-score-kpi-explanation {
+    font-size: 9px !important;
+    line-height: 1.15;
+  }
+}
