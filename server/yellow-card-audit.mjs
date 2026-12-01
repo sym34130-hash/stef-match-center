@@ -67,21 +67,30 @@ function displayClock(seconds) {
 function collectTemperatureCandidates(workbook, period, globallyExcluded) {
   const name = workbook?.SheetNames?.find(sheet => normalized(sheet) === "x");
   const sheet = name ? workbook.Sheets[name] : null;
-  if (!sheet || normalized(valueAt(sheet, "II7")) !== "type d operation"
-    || normalized(valueAt(sheet, "IJ7")) !== "code voyage") {
-    return null;
-  }
+  if (!sheet) return null;
+  // V4 moved the qualified temperature pivot and its lookup formulas from
+  // II:IM to FE:FI. Prefer the actual V4 header if both layouts are present;
+  // do not add candidates from two versions of the same matrix.
+  const layouts = [
+    { operation: "FE", travel: "FF", player: "FG", time: "FH", reason: "FI", source: "X!FE:FI" },
+    { operation: "II", travel: "IJ", player: "IK", time: "IL", reason: "IM", source: TEMP_MATRIX_SOURCE },
+  ];
+  const layout = layouts.find(({ operation, travel }) =>
+    normalized(valueAt(sheet, operation + "7")) === "type d operation"
+      && normalized(valueAt(sheet, travel + "7")) === "code voyage");
+  if (!layout) return null;
 
   const items = [];
   let incomplete = 0;
-  // Excel's yellow-card submatrix lives near row 8. Inspect its own columns,
-  // not the huge unrelated source tables on the same X worksheet.
-  for (let row = 8; row <= 300; row += 1) {
-    if (normalized(valueAt(sheet, `II${row}`)) !== "dechg"
-      || cardCategory(valueAt(sheet, `IM${row}`)) !== "temperature") continue;
-    const travelCode = String(valueAt(sheet, `IJ${row}`)).trim();
-    const playerName = String(valueAt(sheet, `IK${row}`)).trim();
-    const clockSeconds = timeOfDaySeconds(valueAt(sheet, `IL${row}`));
+  // Read qualified rows only, not the upstream temperature sums or static
+  // infraction captions. Preserve the existing DECHG business rule.
+  const lastRow = XLSX.utils.decode_range(sheet["!ref"] || "A1").e.r + 1;
+  for (let row = 8; row <= lastRow; row += 1) {
+    if (normalized(valueAt(sheet, layout.operation + row)) !== "dechg"
+      || cardCategory(valueAt(sheet, layout.reason + row)) !== "temperature") continue;
+    const travelCode = String(valueAt(sheet, layout.travel + row)).trim();
+    const playerName = String(valueAt(sheet, layout.player + row)).trim();
+    const clockSeconds = timeOfDaySeconds(valueAt(sheet, layout.time + row));
     if (!travelCode || globallyExcluded.has(travelCode)) continue;
     if (!playerName || clockSeconds === null) {
       incomplete += 1;
@@ -89,7 +98,7 @@ function collectTemperatureCandidates(workbook, period, globallyExcluded) {
     }
     if (!inPeriod(clockSeconds, period)) continue;
     items.push({ category: "temperature", playerName, travelCode,
-      time: displayClock(clockSeconds), source: TEMP_MATRIX_SOURCE });
+      time: displayClock(clockSeconds), source: layout.source });
   }
   return { items, incomplete };
 }
