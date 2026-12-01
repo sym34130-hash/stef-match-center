@@ -141,3 +141,57 @@ test("Lot C : une vraie faute de chargement est comptée, pas le libellé fixe",
   assert.equal(result.snapshot.yellowCards[0].reason, "Chargement à quai");
   assert.equal(result.snapshot.yellowCardAudit.byReason.loading, 1);
 });
+
+
+function useV4TemperatureLayout(workbook, { keepLegacy = false } = {}) {
+  const x = workbook.Sheets.X;
+  const columns = [["II", "FE"], ["IJ", "FF"], ["IK", "FG"], ["IL", "FH"], ["IM", "FI"]];
+  for (const [legacy, current] of columns) {
+    for (let row = 7; row <= 35; row++) {
+      if (!x[legacy + row]) continue;
+      x[current + row] = { ...x[legacy + row] };
+      if (!keepLegacy) delete x[legacy + row];
+    }
+  }
+  return workbook;
+}
+
+test("QFC V4 : les candidats température FE:FI sont détectés et réconciliés", () => {
+  const workbook = useV4TemperatureLayout(matrixWorkbook({ awarded: 14, temperature: 18 }));
+  const audit = auditYellowCards(workbook, awardedList(14), period);
+  assert.equal(audit.matrix.temperatureAvailable, true);
+  assert.equal(audit.matrix.temperatureCandidates, 18);
+  assert.equal(audit.matrix.unlistedCandidates.length, 4);
+  assert.ok(audit.matrix.unlistedCandidates.every(card => card.source === "X!FE:FI"));
+  const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+  const result = buildSnapshotFromWorkbook(buffer, "qfc-v4-synthetique.xlsx", "058",
+    { start: "21:00", end: "06:30" });
+  assert.equal(result.ok, true, JSON.stringify(result.error));
+  assert.equal(result.snapshot.yellowCards.length, 18);
+  assert.equal(result.snapshot.yellowCardAudit.byReason.temperature, 18);
+});
+
+test("QFC V4 : les deux implantations ne doivent jamais doubler les cartons", () => {
+  const workbook = useV4TemperatureLayout(matrixWorkbook({ awarded: 0, temperature: 2 }), { keepLegacy: true });
+  const audit = auditYellowCards(workbook, [], period);
+  assert.equal(audit.matrix.temperatureCandidates, 2);
+  assert.equal(audit.matrix.unlistedCandidates.length, 2);
+});
+
+test("QFC V4 : une mention statique, une qualification incomplète et un voyage exclu ne créent pas de carton", () => {
+  const workbook = useV4TemperatureLayout(matrixWorkbook({ awarded: 0, temperature: 2 }));
+  const x = workbook.Sheets.X;
+  set(x, "FI10", "Pas de prise de temp");
+  set(x, "FE11", "DECHG");
+  set(x, "FF11", "INCOMPLETE");
+  set(x, "FI11", "Pas de prise de temp");
+  set(x, "FE12", "CHG");
+  set(x, "FF12", "CHARGE");
+  set(x, "FG12", "OP TEST");
+  set(x, "FH12", 0.95);
+  set(x, "FI12", "Pas de prise de temp");
+  const audit = auditYellowCards(workbook, [], period, new Set(["TRP-02"]));
+  assert.equal(audit.matrix.temperatureCandidates, 1);
+  assert.equal(audit.matrix.incompleteTemperature, 1);
+  assert.equal(audit.matrix.unlistedCandidates[0].travelCode, "TRP-01");
+});
